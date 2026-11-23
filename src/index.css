@@ -1,0 +1,294 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Manrope", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  --bg-canvas: #f4f0e8;
+  --bg-surface: #ebe5d9;
+  --bg-surface-hover: #ebe5d9;
+  --bg-surface-soft: rgba(235, 229, 217, 0.65);
+  --bg-surface-card: rgba(237, 232, 221, 0.8);
+  --bg-surface-strong: #ddd6c9;
+  --bg-surface-panel: rgba(244, 240, 232, 0.78);
+  --bg-header: rgba(244, 240, 232, 0.9);
+  --bg-header-scrolled: rgba(244, 240, 232, 0.96);
+  --bg-backdrop: rgba(34, 33, 31, 0.65);
+  --bg-module-dark: #22211f;
+  --text-module-dark: #f4f0e8;
+  --text-module-dark-muted: #ddd6c9;
+  --text-primary: #22211f;
+  --text-secondary: #5b554d;
+  --text-accent: #8a2d12;
+  --svg-muted: #777168;
+  --accent-primary: #f36b3b;
+  --accent-hover: #e45d2e;
+  --accent-ring: #c84c21;
+  --accent-on-solid: #22211f;
+  --border-subtle: rgba(34, 33, 31, 0.08);
+  --border-hairline: rgba(34, 33, 31, 0.12);
+  --border-medium: rgba(34, 33, 31, 0.16);
+  --border-strong: rgba(34, 33, 31, 0.28);
+  --paper-wash-1: rgba(221, 214, 201, 0.55);
+  --paper-wash-2: rgba(221, 214, 201, 0.4);
+  --ambient-wash-1: rgba(221, 214, 201, 0.38);
+  --ambient-wash-2: rgba(221, 214, 201, 0.45);
+  --ambient-border: rgba(34, 33, 31, 0.06);
+  --sheen-highlight: rgba(255, 255, 255, 0.36);
+  --shadow-header: 0 6px 24px -18px rgba(34, 33, 31, 0.22);
+  --shadow-card: 0 24px 56px -32px rgba(34, 33, 31, 0.28);
+}
+
+html[data-theme='dark'] {
+  --bg-canvas: #191816;
+  --bg-surface: #24221f;
+  --bg-surface-hover: #2c2925;
+  --bg-surface-soft: rgba(36, 34, 31, 0.85);
+  --bg-surface-card: rgba(34, 32, 29, 0.94);
+  --bg-surface-strong: #2b2824;
+  --bg-surface-panel: rgba(25, 24, 22, 0.84);
+  --bg-header: rgba(25, 24, 22, 0.9);
+  --bg-header-scrolled: rgba(25, 24, 22, 0.96);
+  --bg-backdrop: rgba(12, 11, 10, 0.78);
+  --bg-module-dark: #141311;
+  --text-module-dark: #f4f0e8;
+  --text-module-dark-muted: #c8c0b4;
+  --text-primary: #f4f0e8;
+  --text-secondary: #b8b0a4;
+  --text-accent: #ff8b60;
+  --svg-muted: #a69e92;
+  --accent-primary: #f36b3b;
+  --accent-hover: #ff7a4d;
+  --accent-ring: #f36b3b;
+  --accent-on-solid: #22211f;
+  --border-subtle: rgba(244, 240, 232, 0.09);
+  --border-hairline: rgba(244, 240, 232, 0.14);
+  --border-medium: rgba(244, 240, 232, 0.2);
+  --border-strong: rgba(244, 240, 232, 0.32);
+  --paper-wash-1: rgba(58, 50, 42, 0.34);
+  --paper-wash-2: rgba(52, 46, 40, 0.28);
+  --ambient-wash-1: rgba(62, 52, 44, 0.26);
+  --ambient-wash-2: rgba(54, 47, 40, 0.24);
+  --ambient-border: rgba(244, 240, 232, 0.06);
+  --sheen-highlight: rgba(244, 240, 232, 0.08);
+  --shadow-header: 0 8px 26px -16px rgba(0, 0, 0, 0.65);
+  --shadow-card: 0 24px 56px -28px rgba(0, 0, 0, 0.65);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--text-primary);
+  }
+}
+
+/* Subtle editorial paper grid texture on theme canvas */
+.bg-editorial-paper {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(60% 45% at 85% 8%, var(--paper-wash-1) 0%, transparent 70%),
+    radial-gradient(50% 40% at 10% 85%, var(--paper-wash-2) 0%, transparent 70%);
+}
+
+/* Tactile button interactions (compositor-friendly) */
+.btn-editorial-primary {
+  background-color: var(--accent-primary);
+  color: var(--accent-on-solid);
+  transition:
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-editorial-primary:hover {
+  background-color: var(--accent-hover);
+  box-shadow: 0 12px 26px -12px rgba(243, 107, 59, 0.55);
+}
+
+.btn-editorial-primary:active {
+  scale: 0.97;
+}
+
+.btn-editorial-secondary {
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  transition:
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    scale 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-editorial-secondary:hover {
+  background-color: var(--bg-surface-strong);
+  border-color: var(--text-primary);
+}
+
+.btn-editorial-secondary:active {
+  scale: 0.97;
+}
+
+/* Subtle floating movement for hero editorial sculptural composition */
+@keyframes heroEditorialFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.animate-hero-float {
+  animation: heroEditorialFloat 6.5s ease-in-out infinite;
+}
+
+/* Slow orbital rotation for hero decorative hairline ring */
+@keyframes heroOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-hero-orbit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: heroOrbitSpin 32s linear infinite;
+}
+
+/* Subtle, lightweight drifting background layers (no blur filters) */
+@keyframes ambientWashDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-24px, 18px, 0) scale(1.04);
+  }
+}
+
+@keyframes ambientGeoDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(14px, -16px, 0) rotate(4deg);
+  }
+}
+
+.animate-ambient-drift {
+  animation: ambientWashDrift 22s ease-in-out infinite;
+}
+
+.animate-geo-drift {
+  animation: ambientGeoDrift 18s ease-in-out infinite;
+}
+
+/* Smooth transition when switching skill categories */
+@keyframes skillFilterFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-skill-switch {
+  animation: skillFilterFade 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth modal entrance animations */
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-modal-backdrop {
+  animation: modalBackdropIn 200ms ease-out;
+}
+
+.animate-modal-panel {
+  animation: modalPanelIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Gentle hover shift for editorial skill tags */
+.skill-tag-editorial {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.skill-tag-editorial:hover {
+  transform: translate3d(0, -2px, 0);
+  background-color: var(--bg-surface-strong);
+  border-color: rgba(243, 107, 59, 0.65);
+  box-shadow: 0 8px 18px -14px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-float,
+  .animate-hero-orbit,
+  .animate-ambient-drift,
+  .animate-geo-drift,
+  .animate-skill-switch,
+  .animate-modal-backdrop,
+  .animate-modal-panel {
+    animation: none;
+  }
+
+  .btn-editorial-primary,
+  .btn-editorial-secondary,
+  .skill-tag-editorial {
+    transition: none;
+  }
+
+  .skill-tag-editorial:hover {
+    transform: none;
+  }
+}
