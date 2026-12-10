@@ -22,7 +22,7 @@ test('filterSkillCategories returns all 7 categories for "all"', () => {
   assert.equal(result.length, 7);
 });
 
-test('getSkillFilterTabs exposes exact 8 requested labels and maps every category tab cleanly', () => {
+test('getSkillFilterTabs exposes exact 7 requested labels without Development Tools and preserves all 7 categories under All Skills', () => {
   const tabs = getSkillFilterTabs();
   assert.deepEqual(
     tabs.map((t) => t.label),
@@ -33,7 +33,6 @@ test('getSkillFilterTabs exposes exact 8 requested labels and maps every categor
       'Frontend Development',
       'Backend Development',
       'Database',
-      'Development Tools',
       'Productivity Tools',
     ]
   );
@@ -42,6 +41,14 @@ test('getSkillFilterTabs exposes exact 8 requested labels and maps every categor
     const filtered = filterSkillCategories(SKILL_CATEGORIES, tab.id);
     assert.ok(filtered.length >= 1, `Tab ${tab.label} should resolve to at least 1 category`);
   }
+
+  const allCategories = filterSkillCategories(SKILL_CATEGORIES, 'all');
+  const devToolsCategory = allCategories.find((cat) => cat.id === 'devtools');
+  assert.ok(devToolsCategory, 'Development Tools category must remain visible under All Skills');
+  assert.deepEqual(
+    devToolsCategory.items.map((item) => item.name),
+    ['Visual Studio Code']
+  );
 });
 
 test('filterSkillCategories isolates specific categories cleanly', () => {
@@ -58,7 +65,7 @@ test('filterSkillCategories isolates specific categories cleanly', () => {
   assert.equal(backend[0].title, 'Backend Development');
   assert.deepEqual(
     backend[0].items.map((item) => item.name),
-    ['Node.js', 'Django', 'Django REST Framework']
+    ['Django', 'Django REST Framework']
   );
 
   const database = filterSkillCategories(SKILL_CATEGORIES, 'database');
@@ -66,16 +73,16 @@ test('filterSkillCategories isolates specific categories cleanly', () => {
   assert.equal(database[0].title, 'Database');
   assert.deepEqual(
     database[0].items.map((item) => item.name),
-    ['SQLite']
+    ['SQL']
   );
 });
 
-test('getTotalSkillCount matches exact 15 unique skills without duplicates', () => {
+test('getTotalSkillCount matches exact 14 unique skills without duplicates', () => {
   const total = getTotalSkillCount(SKILL_CATEGORIES);
-  assert.equal(total, 15);
+  assert.equal(total, 14);
 
   const allNames = SKILL_CATEGORIES.flatMap((cat) => cat.items.map((item) => item.name));
-  assert.equal(new Set(allNames).size, 15);
+  assert.equal(new Set(allNames).size, 14);
 });
 
 test('ProjectMate module groups cover all 12 canonical features without inventing extras', () => {
@@ -89,25 +96,56 @@ test('ProjectMate module groups cover all 12 canonical features without inventin
 test('getProjectMateModuleGroup resolves valid id and falls back to all', () => {
   const matching = getProjectMateModuleGroup('matching');
   assert.equal(matching.label, 'Discovery & Teams');
-  assert.ok(matching.features.includes('Skill-based matching'));
+  assert.ok(matching.features.includes('Skill-Based Developer Matching'));
 
   const fallback = getProjectMateModuleGroup('unknown-id');
   assert.equal(fallback.id, 'all');
   assert.equal(fallback.features.length, 12);
 });
 
-test('getProjectModalData resolves ProjectMate and Android Based PC Control System accurately', () => {
+test('getProjectModalData resolves ProjectMate and Android-Based PC Control System accurately', () => {
   const pm = getProjectModalData('projectmate');
   assert.equal(pm.kind, 'featured');
   assert.equal(pm.project.title, 'ProjectMate');
   assert.ok(pm.project.problemSolved.length > 0);
+  assert.ok(pm.project.proposedSolution.length > 0);
+  assert.ok(pm.project.roleTitle.includes('Python Full-Stack Development'));
+  assert.equal(pm.project.contributions.length, 3);
+  assert.equal(pm.project.architectureLayers.length, 3);
   assert.equal(pm.project.developmentDetails.length, 3);
+  assert.equal(pm.project.learningOutcomes.length, 3);
+  assert.equal(pm.project.githubUrl, 'https://github.com/Vignesh-N14/projectmate');
 
   const pc = getProjectModalData('android-pc-control');
   assert.equal(pc.kind, 'secondary');
-  assert.equal(pc.project.title, 'Android Based PC Control System');
-  assert.ok(pc.project.explorationContext.includes('academic project'));
+  assert.equal('githubUrl' in pc.project, false);
+  assert.equal(pc.project.title, 'Android-Based PC Control System');
+  assert.equal(pc.project.categoryLabel, 'Academic Project · Concept & Simulation');
+  assert.ok(pc.project.overview.includes('concept and simulation study'));
+  assert.ok(pc.project.objective.includes('mouse and keyboard'));
+  assert.ok(pc.project.proposedSolution.includes('Wi-Fi'));
+  assert.ok(pc.project.roleTitle.includes('Academic Project'));
+  assert.equal(pc.project.contributions.length, 3);
+  assert.equal(pc.project.architectureLayers.length, 3);
+  assert.equal(pc.project.descriptionParagraphs.length, 3);
+  assert.ok(pc.project.howItWorks.includes('Wi-Fi or Bluetooth'));
+  assert.equal(pc.project.features.length, 4);
+  assert.deepEqual(
+    pc.project.features.map((f) => f.title),
+    [
+      'Remote PC Control',
+      'Mouse & Keyboard Simulation',
+      'Wireless Communication',
+      'Socket Programming',
+    ]
+  );
   assert.equal(pc.project.highlights.length, 4);
+  assert.equal(pc.project.keyConcepts.length, 5);
+  assert.deepEqual(
+    pc.project.techStack.map((item) => item.name),
+    ['Java', 'Android SDK', 'Wi-Fi', 'Bluetooth', 'Socket Programming']
+  );
+  assert.equal(pc.project.learningOutcomes.length, 4);
 });
 
 test('Personal info, education, certifications, and languages match required constraints', () => {
@@ -115,6 +153,10 @@ test('Personal info, education, certifications, and languages match required con
   assert.equal(PERSONAL_INFO.phone, '+91 7339459773');
   assert.equal(PERSONAL_INFO.linkedin, 'https://www.linkedin.com/in/vignesh-n14');
   assert.equal(EDUCATION_DATA.length, 2);
-  assert.equal(CERTIFICATIONS_DATA.length, 3);
+  assert.equal(CERTIFICATIONS_DATA.length, 2);
+  assert.deepEqual(
+    CERTIFICATIONS_DATA.map((cert) => cert.issuer),
+    ['NPTEL', 'GUVI']
+  );
   assert.deepEqual(LANGUAGES_DATA, ['English', 'Tamil']);
 });

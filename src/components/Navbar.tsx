@@ -1,6 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { NAV_ITEMS, PERSONAL_INFO } from '../utils/portfolioData';
+import {
+  NAVIGATE_SECTION_EVENT,
+  calculateScrollProgress,
+  prefersReducedMotion,
+  readScrollMetrics,
+  resolveActiveSectionId,
+  scrollToSectionById,
+  subscribeViewportScroll,
+} from '../utils/scrollHelpers';
 import type { ThemeMode } from '../utils/theme';
 
 interface NavbarProps {
@@ -13,39 +22,219 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<string>('home');
   const [scrolled, setScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const headerRef = useRef<HTMLElement>(null);
+  const toggleButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuRef = useRef<HTMLElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const intersectingIdsRef = useRef<Set<string>>(new Set());
+  const navLockRef = useRef<{ targetId: string; timeoutId: number } | null>(null);
+
+  const clearNavLock = () => {
+    if (navLockRef.current !== null) {
+      window.clearTimeout(navLockRef.current.timeoutId);
+      navLockRef.current = null;
+    }
+  };
+
+  const lockActiveDuringSmoothScroll = (targetId: string) => {
+    clearNavLock();
+    setActiveSection(targetId);
+
+    if (prefersReducedMotion()) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      navLockRef.current = null;
+    }, 1300);
+    navLockRef.current = { targetId, timeoutId };
+  };
 
   const scrollToTarget = (targetId: string) => {
-    const el = document.getElementById(targetId);
-    if (!el) return;
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
-    window.history.replaceState(null, '', `#${targetId}`);
+    lockActiveDuringSmoothScroll(targetId);
+    scrollToSectionById(targetId);
   };
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 24);
+    const intersectingIds = intersectingIdsRef.current;
+    let observerRafId: number | null = null;
+    let hashRafId: number | null = null;
+    let cachedHeaderHeight = headerRef.current?.getBoundingClientRect().height || 76;
 
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0);
-
-      const scrollPos = window.scrollY + 140;
-      let current = 'home';
-      for (const item of NAV_ITEMS) {
-        const el = document.getElementById(item.id);
-        if (el && el.offsetTop <= scrollPos) {
-          current = item.id;
-        }
+    const refreshHeaderHeight = () => {
+      const measured = headerRef.current?.getBoundingClientRect().height;
+      if (measured && measured > 0) {
+        cachedHeaderHeight = measured;
       }
-      setActiveSection(current);
     };
 
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const evaluateScrollAndActiveSection = (metrics = readScrollMetrics()) => {
+      const { scrollY, scrollHeight, clientHeight } = metrics;
+      const progress = calculateScrollProgress(scrollY, scrollHeight, clientHeight);
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress})`;
+      }
+
+      const nextScrolled = scrollY > 24;
+      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+
+      const headerHeight = cachedHeaderHeight;
+      const sections = NAV_ITEMS.flatMap((item) => {
+        const el = document.getElementById(item.id);
+        if (!el) return [];
+        const rect = el.getBoundingClientRect();
+        return [
+          {
+            id: item.id,
+            top: rect.top,
+            bottom: rect.bottom,
+            isIntersecting: intersectingIds.has(item.id),
+          },
+        ];
+      });
+
+      const resolved = resolveActiveSectionId(sections, {
+        scrollY,
+        scrollHeight,
+        clientHeight,
+        headerHeight,
+      });
+
+      const lock = navLockRef.current;
+      if (lock) {
+        if (resolved === lock.targetId) {
+          clearNavLock();
+          setActiveSection((prev) => (prev === resolved ? prev : resolved));
+        }
+        return;
+      }
+
+      setActiveSection((prev) => (prev === resolved ? prev : resolved));
+    };
+
+    const scheduleObserverEval = () => {
+      if (observerRafId !== null) return;
+      observerRafId = window.requestAnimationFrame(() => {
+        observerRafId = null;
+        evaluateScrollAndActiveSection();
+      });
+    };
+
+    const unsubscribeScroll = subscribeViewportScroll(evaluateScrollAndActiveSection, {
+      observeDocumentResize: true,
+    });
+
+    let sectionObserver: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      sectionObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const id = entry.target.id;
+            if (!id) continue;
+            if (entry.isIntersecting) {
+              intersectingIds.add(id);
+            } else {
+              intersectingIds.delete(id);
+            }
+          }
+          scheduleObserverEval();
+        },
+        {
+          rootMargin: '-76px 0px -50% 0px',
+          threshold: [0, 0.1, 0.25, 0.5],
+        }
+      );
+
+      for (const item of NAV_ITEMS) {
+        const el = document.getElementById(item.id);
+        if (el) {
+          sectionObserver.observe(el);
+        }
+      }
+    }
+
+    const handleUserInterrupt = () => {
+      if (navLockRef.current) {
+        clearNavLock();
+        scheduleObserverEval();
+      }
+    };
+
+    const handleScrollEnd = () => {
+      if (navLockRef.current) {
+        clearNavLock();
+        evaluateScrollAndActiveSection();
+      }
+    };
+
+    const handleHashChange = () => {
+      const hashId = window.location.hash.replace(/^#/, '');
+      if (hashId && NAV_ITEMS.some((item) => item.id === hashId)) {
+        lockActiveDuringSmoothScroll(hashId);
+      }
+      if (hashRafId !== null) {
+        window.cancelAnimationFrame(hashRafId);
+      }
+      hashRafId = window.requestAnimationFrame(() => {
+        hashRafId = null;
+        evaluateScrollAndActiveSection();
+      });
+    };
+
+    if (window.location.hash) {
+      hashRafId = window.requestAnimationFrame(() => {
+        hashRafId = null;
+        evaluateScrollAndActiveSection();
+      });
+    }
+
+    const handleNavigateSectionEvent = (event: Event) => {
+      const targetId = (event as CustomEvent<{ targetId?: string }>).detail?.targetId;
+      if (targetId && NAV_ITEMS.some((item) => item.id === targetId)) {
+        lockActiveDuringSmoothScroll(targetId);
+      }
+    };
+
+    let headerResizeObserver: ResizeObserver | null = null;
+    if (headerRef.current && typeof ResizeObserver !== 'undefined') {
+      headerResizeObserver = new ResizeObserver((entries) => {
+        const entryHeight = entries[0]?.contentRect.height;
+        if (entryHeight && entryHeight > 0) {
+          cachedHeaderHeight = entryHeight;
+        } else {
+          refreshHeaderHeight();
+        }
+      });
+      headerResizeObserver.observe(headerRef.current);
+    }
+
+    window.addEventListener('resize', refreshHeaderHeight, { passive: true });
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener(NAVIGATE_SECTION_EVENT, handleNavigateSectionEvent);
+    window.addEventListener('scrollend', handleScrollEnd, { passive: true });
+    window.addEventListener('wheel', handleUserInterrupt, { passive: true });
+    window.addEventListener('touchstart', handleUserInterrupt, { passive: true });
+
+    return () => {
+      unsubscribeScroll();
+      headerResizeObserver?.disconnect();
+      sectionObserver?.disconnect();
+      intersectingIds.clear();
+      clearNavLock();
+      window.removeEventListener('resize', refreshHeaderHeight);
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener(NAVIGATE_SECTION_EVENT, handleNavigateSectionEvent);
+      window.removeEventListener('scrollend', handleScrollEnd);
+      window.removeEventListener('wheel', handleUserInterrupt);
+      window.removeEventListener('touchstart', handleUserInterrupt);
+      if (observerRafId !== null) {
+        window.cancelAnimationFrame(observerRafId);
+      }
+      if (hashRafId !== null) {
+        window.cancelAnimationFrame(hashRafId);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -60,6 +249,43 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
 
     return () => window.cancelAnimationFrame(frameId);
   }, [mobileOpen, pendingTarget]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) {
+          return;
+        }
+        e.preventDefault();
+        setMobileOpen(false);
+        toggleButtonRef.current?.focus();
+      }
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+
+      if (
+        mobileMenuRef.current?.contains(target) ||
+        toggleButtonRef.current?.contains(target)
+      ) {
+        return;
+      }
+
+      setMobileOpen(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [mobileOpen]);
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
     const el = document.getElementById(targetId);
@@ -82,7 +308,8 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
+      ref={headerRef}
+      className={`sticky top-0 z-40 w-full transition-colors duration-200 motion-reduce:transition-none ${
         scrolled
           ? 'bg-[var(--bg-header-scrolled)] border-b border-[var(--border-medium)] shadow-[var(--shadow-header)]'
           : 'bg-[var(--bg-header)] border-b border-[var(--border-subtle)]'
@@ -112,7 +339,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
                   href={item.href}
                   onClick={(e) => handleLinkClick(e, item.id)}
                   aria-current={isActive ? 'location' : undefined}
-                  className={`group relative py-2 text-[15px] font-medium whitespace-nowrap shrink-0 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36B3B] rounded ${
+                  className={`group relative py-2 text-[15px] font-medium whitespace-nowrap shrink-0 transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36B3B] rounded ${
                     isActive
                       ? 'text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -121,7 +348,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
                   {item.label}
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-x-0 -bottom-0.5 h-[2px] origin-left bg-[#F36B3B] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    className={`absolute inset-x-0 -bottom-0.5 h-[2px] origin-left bg-[#F36B3B] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                       isActive
                         ? 'scale-x-100 opacity-100'
                         : 'scale-x-0 opacity-0 group-hover:scale-x-100 group-hover:opacity-85'
@@ -150,6 +377,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
 
           {/* Mobile Menu Trigger */}
           <button
+            ref={toggleButtonRef}
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
@@ -168,14 +396,17 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-transparent overflow-hidden"
       >
         <div
-          className="h-full w-full origin-left bg-[#F36B3B]/80 transition-transform duration-100 ease-out"
-          style={{ transform: `scaleX(${scrollProgress})` }}
+          ref={progressBarRef}
+          data-testid="scroll-progress-bar"
+          className="h-full w-full origin-left bg-[var(--accent-primary)]/80 will-change-transform transition-transform duration-100 ease-out motion-reduce:transition-none"
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
 
       {/* Responsive Mobile Navigation Drawer (layered cleanly below sticky header without altering header height) */}
       {mobileOpen && (
         <nav
+          ref={mobileMenuRef}
           id="mobile-navigation-menu"
           aria-label="Mobile Navigation"
           className="lg:hidden absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-77px)] overflow-y-auto border-t border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-5 py-4 sm:px-8 shadow-[0_18px_38px_-20px_rgba(0,0,0,0.28)]"
@@ -188,7 +419,8 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
                   key={item.id}
                   href={item.href}
                   onClick={(e) => handleLinkClick(e, item.id)}
-                  className={`flex items-center justify-between py-3 text-base font-medium transition-colors min-h-[44px] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] ${
+                  aria-current={isActive ? 'location' : undefined}
+                  className={`flex items-center justify-between py-3 text-base font-medium transition-colors motion-reduce:transition-none min-h-[44px] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] ${
                     isActive
                       ? 'text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

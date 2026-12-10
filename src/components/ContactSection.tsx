@@ -1,28 +1,79 @@
-import React, { useState } from 'react';
-import { Check, Copy, ExternalLink, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertCircle, Check, Copy, ExternalLink, Github, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
 import { CONTACT_SECTION_COPY, PERSONAL_INFO } from '../utils/portfolioData';
 import { InteractiveButton } from './InteractiveButton';
+import { PulseHeart } from './PulseHeart';
 import { RevealSection } from './RevealSection';
 
+type CopyFeedback = {
+  field: 'email' | 'phone';
+  status: 'copied' | 'failed';
+} | null;
+
 export const ContactSection: React.FC = () => {
-  const [copiedField, setCopiedField] = useState<'email' | 'phone' | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<CopyFeedback>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const copyRequestIdRef = useRef(0);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const scheduleFeedbackReset = () => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      if (isMountedRef.current) {
+        setCopyFeedback(null);
+      }
+      copyTimerRef.current = null;
+    }, 2200);
+  };
 
   const handleCopy = async (value: string, field: 'email' | 'phone') => {
+    const requestId = ++copyRequestIdRef.current;
+
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.clipboard ||
+      typeof navigator.clipboard.writeText !== 'function'
+    ) {
+      setCopyFeedback({ field, status: 'failed' });
+      scheduleFeedbackReset();
+      return;
+    }
+
     try {
       await navigator.clipboard.writeText(value);
+      if (!isMountedRef.current || copyRequestIdRef.current !== requestId) return;
+      setCopyFeedback({ field, status: 'copied' });
+      scheduleFeedbackReset();
     } catch {
-      // Clipboard fallback
+      if (!isMountedRef.current || copyRequestIdRef.current !== requestId) return;
+      setCopyFeedback({ field, status: 'failed' });
+      scheduleFeedbackReset();
     }
-    setCopiedField(field);
-    window.setTimeout(() => {
-      setCopiedField((prev) => (prev === field ? null : prev));
-    }, 2200);
   };
 
   return (
     <section
       id="contact"
-      className="relative border-t border-[var(--border-hairline)] py-20 sm:py-24 lg:py-28"
+      tabIndex={-1}
+      className="relative border-t border-[var(--border-hairline)] py-20 sm:py-24 lg:py-28 focus:outline-none"
     >
       <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <RevealSection>
@@ -40,29 +91,48 @@ export const ContactSection: React.FC = () => {
                   {CONTACT_SECTION_COPY.description}
                 </p>
 
-                <div className="mt-9 flex flex-wrap items-center gap-4">
-                  <InteractiveButton
-                    href={`mailto:${PERSONAL_INFO.email}`}
-                    variant="primary"
-                    magneticStrength={6}
-                    className="gap-2.5 rounded-full px-8 py-4 text-base whitespace-nowrap shrink-0 min-h-[54px]"
-                  >
-                    <Mail className="w-5 h-5" aria-hidden="true" />
-                    <span>Send an Email</span>
-                  </InteractiveButton>
+                <div className="mt-9 flex flex-col gap-3.5">
+                  <div className="flex flex-wrap items-center gap-3.5">
+                    <InteractiveButton
+                      href={`mailto:${PERSONAL_INFO.email}`}
+                      variant="primary"
+                      magneticStrength={6}
+                      className="gap-2.5 rounded-full px-6 py-4 text-base whitespace-nowrap shrink-0 min-h-[54px]"
+                    >
+                      <Mail className="w-5 h-5" aria-hidden="true" />
+                      <span>Send an Email</span>
+                    </InteractiveButton>
 
-                  <InteractiveButton
-                    href={PERSONAL_INFO.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="secondary"
-                    magneticStrength={6}
-                    className="gap-2.5 rounded-full px-7 py-4 text-base whitespace-nowrap shrink-0 min-h-[54px] bg-[var(--bg-surface-panel)]"
-                  >
-                    <Linkedin className="w-4 h-4 text-[var(--text-primary)]" aria-hidden="true" />
-                    <span>LinkedIn</span>
-                    <ExternalLink className="w-4 h-4 text-[var(--text-secondary)]" aria-hidden="true" />
-                  </InteractiveButton>
+                    <InteractiveButton
+                      href={PERSONAL_INFO.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="secondary"
+                      magneticStrength={6}
+                      className="gap-2.5 rounded-full px-5 py-4 text-base whitespace-nowrap shrink-0 min-h-[54px] bg-[var(--bg-surface-panel)]"
+                    >
+                      <Linkedin className="w-4 h-4 text-[var(--text-primary)]" aria-hidden="true" />
+                      <span>LinkedIn</span>
+                      <ExternalLink className="w-4 h-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                    </InteractiveButton>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3.5">
+                    <InteractiveButton
+                      href={PERSONAL_INFO.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="secondary"
+                      magneticStrength={6}
+                      className="gap-2.5 rounded-full px-5 py-4 text-base whitespace-nowrap shrink-0 min-h-[54px] bg-[var(--bg-surface-panel)]"
+                    >
+                      <Github className="w-4 h-4 text-[var(--text-primary)]" aria-hidden="true" />
+                      <span>GitHub</span>
+                      <ExternalLink className="w-4 h-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                    </InteractiveButton>
+
+                    <PulseHeart label="Like my portfolio" />
+                  </div>
                 </div>
               </div>
 
@@ -85,12 +155,17 @@ export const ContactSection: React.FC = () => {
                     type="button"
                     onClick={() => handleCopy(PERSONAL_INFO.email, 'email')}
                     aria-label="Copy email address"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-medium)] bg-[var(--bg-canvas)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[#F36B3B] active:scale-[0.97] transition-all shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36B3B]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-medium)] bg-[var(--bg-canvas)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[#F36B3B] active:scale-[0.97] transition-all shrink-0 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36B3B]"
                   >
-                    {copiedField === 'email' ? (
+                    {copyFeedback?.field === 'email' && copyFeedback.status === 'copied' ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-[var(--text-accent)]" aria-hidden="true" />
                         <span>Copied</span>
+                      </>
+                    ) : copyFeedback?.field === 'email' && copyFeedback.status === 'failed' ? (
+                      <>
+                        <AlertCircle className="w-3.5 h-3.5 text-[var(--text-accent)]" aria-hidden="true" />
+                        <span>Failed</span>
                       </>
                     ) : (
                       <>
@@ -119,12 +194,17 @@ export const ContactSection: React.FC = () => {
                     type="button"
                     onClick={() => handleCopy(PERSONAL_INFO.phone, 'phone')}
                     aria-label="Copy phone number"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-medium)] bg-[var(--bg-canvas)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[#F36B3B] active:scale-[0.97] transition-all shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36B3B]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-medium)] bg-[var(--bg-canvas)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[#F36B3B] active:scale-[0.97] transition-all shrink-0 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36B3B]"
                   >
-                    {copiedField === 'phone' ? (
+                    {copyFeedback?.field === 'phone' && copyFeedback.status === 'copied' ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-[var(--text-accent)]" aria-hidden="true" />
                         <span>Copied</span>
+                      </>
+                    ) : copyFeedback?.field === 'phone' && copyFeedback.status === 'failed' ? (
+                      <>
+                        <AlertCircle className="w-3.5 h-3.5 text-[var(--text-accent)]" aria-hidden="true" />
+                        <span>Failed</span>
                       </>
                     ) : (
                       <>
@@ -155,7 +235,34 @@ export const ContactSection: React.FC = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Open LinkedIn profile in a new tab"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-medium)] bg-[var(--bg-canvas)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[#F36B3B] active:scale-[0.97] transition-all shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36B3B]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-medium)] bg-[var(--bg-canvas)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[#F36B3B] active:scale-[0.97] transition-all shrink-0 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36B3B]"
+                  >
+                    <span>Open</span>
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+
+                {/* GitHub */}
+                <div className="py-5 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                      GitHub
+                    </p>
+                    <a
+                      href={PERSONAL_INFO.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 block truncate font-display text-lg sm:text-xl font-bold text-[var(--text-primary)] hover:text-[var(--text-accent)] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface-strong)]"
+                    >
+                      github.com/Vignesh-N14
+                    </a>
+                  </div>
+                  <a
+                    href={PERSONAL_INFO.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open GitHub profile in a new tab"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-medium)] bg-[var(--bg-canvas)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[#F36B3B] active:scale-[0.97] transition-all shrink-0 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36B3B]"
                   >
                     <span>Open</span>
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -176,6 +283,13 @@ export const ContactSection: React.FC = () => {
                 </div>
               </div>
             </div>
+            <p role="status" aria-live="polite" className="sr-only">
+              {copyFeedback?.status === 'failed'
+                ? `Failed to copy ${copyFeedback.field === 'email' ? 'email address' : 'phone number'} to clipboard.`
+                : copyFeedback?.status === 'copied'
+                  ? `${copyFeedback.field === 'email' ? 'Email address' : 'Phone number'} copied to clipboard.`
+                  : ''}
+            </p>
           </div>
         </RevealSection>
       </div>

@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { Suspense, useCallback, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Bluetooth,
   Check,
   Cpu,
+  ExternalLink,
+  Github,
   MonitorSmartphone,
   Wifi,
 } from 'lucide-react';
@@ -14,21 +16,44 @@ import {
 } from '../utils/portfolioData';
 import { getProjectMateModuleGroup, type ProjectModalId } from '../utils/portfolioHelpers';
 import { InteractiveButton } from './InteractiveButton';
-import { ProjectDetailsModal } from './ProjectDetailsModal';
+import {
+  ProjectModalErrorBoundary,
+  ProjectModalLoadingFallback,
+} from './ProjectModalBoundary';
 import { RevealItem, RevealSection } from './RevealSection';
 import { TechIcon } from './TechIcon';
 import { TiltCard } from './TiltCard';
 
+const LazyProjectDetailsModal = React.lazy(() =>
+  import('./ProjectDetailsModal').then((mod) => ({
+    default: mod.ProjectDetailsModal,
+  }))
+);
+
 export const ProjectsSection: React.FC = () => {
   const [activeGroupId, setActiveGroupId] = useState<string>('all');
   const [openModalId, setOpenModalId] = useState<ProjectModalId | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+
+  const handleOpenModal = useCallback(
+    (modalId: ProjectModalId, triggerElement: HTMLElement | null) => {
+      triggerRef.current = triggerElement;
+      setOpenModalId(modalId);
+    },
+    []
+  );
+
+  const handleCloseModal = useCallback(() => {
+    setOpenModalId(null);
+  }, []);
 
   const activeGroup = getProjectMateModuleGroup(activeGroupId);
 
   return (
     <section
       id="projects"
-      className="relative border-t border-[var(--border-hairline)] py-20 sm:py-24 lg:py-28"
+      tabIndex={-1}
+      className="relative border-t border-[var(--border-hairline)] py-20 sm:py-24 lg:py-28 focus:outline-none"
     >
       <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <RevealSection>
@@ -40,7 +65,7 @@ export const ProjectsSection: React.FC = () => {
               Projects
             </h2>
             <p className="mt-4 text-base sm:text-lg text-[var(--text-secondary)] leading-[1.7]">
-              Full-stack web architecture and academic systems exploration focused on structured collaboration and communication protocols.
+              A selection of projects demonstrating my skills in full-stack development, API integration, team collaboration, and Android-based communication systems.
             </p>
           </div>
 
@@ -51,7 +76,7 @@ export const ProjectsSection: React.FC = () => {
               className="mt-12 rounded-[2rem] border border-[var(--border-hairline)] bg-[var(--bg-surface-card)] p-6 sm:p-10 lg:p-12 shadow-[var(--shadow-card)] transition-colors duration-300 hover:border-[var(--border-medium)]"
             >
               {/* Header Row */}
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--border-hairline)] pb-8">
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between border-b border-[var(--border-hairline)] pb-8">
                 <div>
                   <p className="font-mono text-xs sm:text-sm font-semibold tracking-wider uppercase text-[var(--text-accent)]">
                     Featured Project · {PROJECTMATE_DATA.category}
@@ -64,19 +89,40 @@ export const ProjectsSection: React.FC = () => {
                   </h3>
                 </div>
 
-                <InteractiveButton
-                  type="button"
-                  variant="primary"
-                  magneticStrength={5}
-                  onClick={() => setOpenModalId('projectmate')}
-                  className="group gap-2.5 rounded-full px-8 py-4 text-sm sm:text-base whitespace-nowrap shrink-0 min-h-[50px] self-start sm:self-auto"
-                >
-                  <span>Explore Project</span>
-                  <ArrowUpRight
-                    className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                    aria-hidden="true"
-                  />
-                </InteractiveButton>
+                <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto shrink-0">
+                  <InteractiveButton
+                    type="button"
+                    variant="primary"
+                    magneticStrength={5}
+                    onClick={(e) => handleOpenModal('projectmate', e.currentTarget)}
+                    className="group gap-2.5 rounded-full px-7 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base whitespace-nowrap shrink-0 min-h-[50px]"
+                  >
+                    <span>Explore Project</span>
+                    <ArrowUpRight
+                      className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      aria-hidden="true"
+                    />
+                  </InteractiveButton>
+
+                  {PROJECTMATE_DATA.githubUrl && (
+                    <InteractiveButton
+                      href={PROJECTMATE_DATA.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="secondary"
+                      magneticStrength={5}
+                      data-testid="projectmate-source-link"
+                      className="group gap-2.5 rounded-full px-6 sm:px-7 py-3.5 sm:py-4 text-sm sm:text-base whitespace-nowrap shrink-0 min-h-[50px]"
+                    >
+                      <Github className="w-4 h-4 text-[var(--text-primary)] shrink-0" aria-hidden="true" />
+                      <span>View Source Code</span>
+                      <ExternalLink
+                        className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        aria-hidden="true"
+                      />
+                    </InteractiveButton>
+                  )}
+                </div>
               </div>
 
               {/* 12-Column Balanced Showcase */}
@@ -122,7 +168,7 @@ export const ProjectsSection: React.FC = () => {
                           />
                         </div>
                         <p className="mt-2 text-sm sm:text-[15px] text-[var(--text-secondary)] leading-relaxed">
-                          Developer authentication, skill verification, and availability windows.
+                          User authentication, developer profiles, skill verification, and availability management.
                         </p>
                       </button>
 
@@ -150,7 +196,7 @@ export const ProjectsSection: React.FC = () => {
                           />
                         </div>
                         <p className="mt-2 text-sm sm:text-[15px] text-[var(--text-secondary)] leading-relaxed">
-                          Project discovery, required skills alignment, and join requests.
+                          Discovering projects based on required skills and managing team join requests.
                         </p>
                       </button>
 
@@ -168,7 +214,7 @@ export const ProjectsSection: React.FC = () => {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-mono text-xs font-semibold tracking-wider uppercase text-[var(--text-module-dark-muted)]">
-                            Execution Workflow
+                            Project Execution &amp; Collaboration
                           </span>
                           <span className="h-1.5 w-10 rounded-full bg-[#F36B3B]" aria-hidden="true" />
                         </div>
@@ -176,7 +222,7 @@ export const ProjectsSection: React.FC = () => {
                           Team Collaboration, Task Tracking &amp; GitHub Integration
                         </p>
                         <p className="mt-1.5 text-sm sm:text-[15px] text-[var(--text-module-dark-muted)] leading-relaxed">
-                          Structured team formation, task tracking, notifications, and portfolio work history.
+                          Team formation, task management, activity notifications, and project contribution history.
                         </p>
                       </button>
                     </div>
@@ -299,104 +345,177 @@ export const ProjectsSection: React.FC = () => {
             </article>
           </RevealItem>
 
-          {/* PROJECT 2 — ANDROID BASED PC CONTROL SYSTEM (Alternating Editorial Layout) */}
+          {/* PROJECT 2 — ANDROID BASED PC CONTROL SYSTEM (Balanced Editorial Showcase) */}
           <RevealItem index={1} staggerMs={120}>
             <article
               aria-labelledby="android-pc-title"
-              className="mt-16 border-t border-[var(--border-medium)] pt-12"
+              data-testid="android-project-card"
+              className="mt-12 rounded-[2rem] border border-[var(--border-hairline)] bg-[var(--bg-surface-card)] p-6 sm:p-10 lg:p-12 shadow-[var(--shadow-card)] transition-colors duration-300 hover:border-[var(--border-medium)]"
             >
-              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14 items-center">
-                {/* Left Column: Narrative & Highlights */}
-                <div className="lg:col-span-7">
-                  <p className="font-mono text-xs sm:text-sm font-medium tracking-wider uppercase text-[var(--text-secondary)]">
-                    {SECONDARY_PROJECT_DATA.category} · Concept &amp; Simulation
+              {/* Header Row */}
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--border-hairline)] pb-8">
+                <div>
+                  <p className="font-mono text-xs sm:text-sm font-semibold tracking-wider uppercase text-[var(--text-accent)]">
+                    {SECONDARY_PROJECT_DATA.categoryLabel}
                   </p>
                   <h3
                     id="android-pc-title"
-                    className="mt-2 font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-primary)]"
+                    className="mt-2 font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-[var(--text-primary)] leading-tight"
                   >
                     {SECONDARY_PROJECT_DATA.title}
                   </h3>
+                </div>
 
-                  <p className="mt-5 text-base sm:text-[18px] leading-[1.78] text-[var(--text-primary)]">
-                    {SECONDARY_PROJECT_DATA.description}
-                  </p>
+                <InteractiveButton
+                  type="button"
+                  variant="primary"
+                  magneticStrength={5}
+                  onClick={(e) => handleOpenModal('android-pc-control', e.currentTarget)}
+                  className="group gap-2.5 rounded-full px-8 py-4 text-sm sm:text-base whitespace-nowrap shrink-0 min-h-[50px] self-start sm:self-auto"
+                >
+                  <span>Explore Project</span>
+                  <ArrowUpRight
+                    className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    aria-hidden="true"
+                  />
+                </InteractiveButton>
+              </div>
 
-                  <ul className="mt-6 space-y-2.5 border-t border-[var(--border-hairline)] pt-5">
-                    {SECONDARY_PROJECT_DATA.highlights.map((highlight) => (
-                      <li
-                        key={highlight}
-                        className="flex items-start gap-3 text-[15px] sm:text-base text-[var(--text-secondary)] leading-relaxed"
+              {/* 12-Column Balanced Showcase */}
+              <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12 items-start">
+                {/* Left Column (6 cols): Description & Simulation Highlights */}
+                <div className="lg:col-span-6 flex flex-col">
+                  <div className="space-y-4 text-base sm:text-[18px] leading-[1.78] text-[var(--text-primary)]">
+                    {SECONDARY_PROJECT_DATA.descriptionParagraphs.map((para, idx) => (
+                      <p
+                        key={idx}
+                        className={
+                          idx === SECONDARY_PROJECT_DATA.descriptionParagraphs.length - 1
+                            ? 'text-[15px] sm:text-base text-[var(--text-secondary)] leading-[1.75]'
+                            : undefined
+                        }
                       >
-                        <Check
-                          className="w-4 h-4 text-[#F36B3B] mt-1 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{highlight}</span>
-                      </li>
+                        {para}
+                      </p>
                     ))}
-                  </ul>
+                  </div>
 
                   <div className="mt-8">
-                    <InteractiveButton
-                      type="button"
-                      variant="secondary"
-                      magneticStrength={5}
-                      onClick={() => setOpenModalId('android-pc-control')}
-                      className="group gap-2 rounded-full px-6 py-3 text-sm sm:text-base whitespace-nowrap shrink-0 min-h-[46px]"
-                    >
-                      <span>View Details</span>
-                      <ArrowUpRight
-                        className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        aria-hidden="true"
-                      />
-                    </InteractiveButton>
+                    <h4 className="font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)] mb-4">
+                      Project Highlights
+                    </h4>
+                    <ul className="space-y-3 border-t border-[var(--border-hairline)] pt-4">
+                      {SECONDARY_PROJECT_DATA.highlights.map((highlight) => (
+                        <li
+                          key={highlight}
+                          className="flex items-start gap-2.5 py-0.5 text-[15px] sm:text-base text-[var(--text-primary)] leading-snug"
+                        >
+                          <Check
+                            className="w-4 h-4 text-[#F36B3B] mt-1 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{highlight}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
 
-                {/* Right Column: Minimal Warm Stone Communication Study Visual */}
-                <div className="lg:col-span-5">
+                {/* Right Column (6 cols): Simulation & Communication Study Card inside TiltCard */}
+                <div className="lg:col-span-6">
                   <TiltCard
                     testId="secondary-project-tilt-card"
-                    maxTiltDeg={4.5}
+                    maxTiltDeg={3.5}
                     className="overflow-hidden rounded-3xl border border-[var(--border-medium)] bg-[var(--bg-surface-strong)] p-6 sm:p-8 shadow-[var(--shadow-card)]"
                   >
-                    <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
                       <div className="flex items-center gap-2.5 text-[var(--text-primary)]">
                         <MonitorSmartphone className="w-5 h-5 text-[#F36B3B]" aria-hidden="true" />
                         <span className="font-display text-base sm:text-lg font-bold">
-                          Protocol &amp; Simulation Study
+                          Communication &amp; Simulation Architecture
                         </span>
                       </div>
-                      <Cpu className="w-4 h-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-2 text-xs font-mono font-medium text-[var(--text-secondary)]">
+                        <Cpu className="w-4 h-4 text-[#F36B3B]" aria-hidden="true" />
+                        <span>Client–Server Architecture</span>
+                      </span>
                     </div>
 
-                    <div className="mt-5 grid grid-cols-2 gap-3.5">
-                      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 sm:p-5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F36B3B]/60">
-                        <Wifi className="w-5 h-5 text-[#F36B3B] mx-auto mb-2" aria-hidden="true" />
-                        <span className="text-sm sm:text-base font-semibold text-[var(--text-primary)]">
+                    <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F36B3B]/60">
+                        <div className="flex items-center justify-between gap-2">
+                          <Wifi className="w-5 h-5 text-[#F36B3B]" aria-hidden="true" />
+                          <span className="h-2 w-2 rounded-full bg-[#F36B3B]" aria-hidden="true" />
+                        </div>
+                        <p className="mt-3 font-display text-lg font-bold text-[var(--text-primary)]">
                           Wi-Fi Sockets
-                        </span>
+                        </p>
+                        <p className="mt-1 text-sm text-[var(--text-secondary)] leading-relaxed">
+                          Wi-Fi-based socket communication for simulating remote input commands.
+                        </p>
                       </div>
-                      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 sm:p-5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F36B3B]/60">
-                        <Bluetooth className="w-5 h-5 text-[var(--text-primary)] mx-auto mb-2" aria-hidden="true" />
-                        <span className="text-sm sm:text-base font-semibold text-[var(--text-primary)]">
+
+                      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F36B3B]/60">
+                        <div className="flex items-center justify-between gap-2">
+                          <Bluetooth className="w-5 h-5 text-[var(--text-primary)]" aria-hidden="true" />
+                          <span className="h-2 w-2 rounded-full bg-[var(--border-medium)]" aria-hidden="true" />
+                        </div>
+                        <p className="mt-3 font-display text-lg font-bold text-[var(--text-primary)]">
                           Bluetooth
-                        </span>
+                        </p>
+                        <p className="mt-1 text-sm text-[var(--text-secondary)] leading-relaxed">
+                          Bluetooth device pairing for simulated mouse and keyboard interactions.
+                        </p>
                       </div>
                     </div>
 
-                    <div className="mt-5 pt-4 border-t border-[var(--border-hairline)] flex flex-wrap gap-2 text-xs sm:text-sm font-medium text-[var(--text-secondary)]">
-                      {SECONDARY_PROJECT_DATA.protocols.map((protocol, index) => (
-                        <React.Fragment key={protocol}>
-                          <span>{protocol}</span>
-                          {index < SECONDARY_PROJECT_DATA.protocols.length - 1 && (
-                            <span aria-hidden="true" className="text-[#F36B3B]">
-                              ·
-                            </span>
-                          )}
-                        </React.Fragment>
-                      ))}
+                    {/* Conceptual Communication Layers Strip */}
+                    <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface-panel)] p-4 text-xs sm:text-sm">
+                      <div>
+                        <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+                          Android Client
+                        </p>
+                        <p className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                          Java · Android SDK
+                        </p>
+                      </div>
+                      <div className="sm:border-l sm:border-[var(--border-hairline)] sm:pl-4">
+                        <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+                          Communication Layer
+                        </p>
+                        <p className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                          Wi-Fi · Bluetooth
+                        </p>
+                      </div>
+                      <div className="sm:border-l sm:border-[var(--border-hairline)] sm:pl-4">
+                        <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+                          Input Simulation
+                        </p>
+                        <p className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                          Mouse &amp; Keyboard
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Technology Stack Footer Strip */}
+                    <div className="mt-6 pt-5 border-t border-[var(--border-hairline)]">
+                      <h4 className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-3">
+                        Technology Stack
+                      </h4>
+                      <div className="flex flex-wrap gap-2.5">
+                        {SECONDARY_PROJECT_DATA.techStack.map((tech) => (
+                          <span
+                            key={tech.name}
+                            className="skill-tag-editorial group/badge inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-sm font-medium text-[var(--text-primary)]"
+                          >
+                            <TechIcon
+                              iconKey={tech.iconKey}
+                              className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover/badge:scale-110"
+                            />
+                            <span>{tech.name}</span>
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   </TiltCard>
                 </div>
@@ -406,10 +525,28 @@ export const ProjectsSection: React.FC = () => {
         </RevealSection>
       </div>
 
-      <ProjectDetailsModal
-        projectId={openModalId}
-        onClose={() => setOpenModalId(null)}
-      />
+      {openModalId !== null && (
+        <ProjectModalErrorBoundary
+          resetKey={openModalId}
+          onClose={handleCloseModal}
+          returnFocusRef={triggerRef}
+        >
+          <Suspense
+            fallback={
+              <ProjectModalLoadingFallback
+                onClose={handleCloseModal}
+                returnFocusRef={triggerRef}
+              />
+            }
+          >
+            <LazyProjectDetailsModal
+              projectId={openModalId}
+              onClose={handleCloseModal}
+              returnFocusRef={triggerRef}
+            />
+          </Suspense>
+        </ProjectModalErrorBoundary>
+      )}
     </section>
   );
 };

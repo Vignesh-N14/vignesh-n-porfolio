@@ -65,7 +65,7 @@ export const EducationAndCertsSection: React.FC = () => {
                   Certifications
                 </h2>
                 <p className="mt-4 text-base sm:text-lg text-[var(--text-secondary)] leading-[1.7]">
-                  Completed certifications across industrial IoT, Python programming, and Power BI.
+                  Professional learning and certifications in Industry 4.0, Industrial IoT, and Python programming.
                 </p>
 
                 {/* Minimal Languages Display */}
@@ -92,16 +92,23 @@ export const EducationAndCertsSection: React.FC = () => {
               <div className="lg:col-span-7">
                 <ul className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
                   {CERTIFICATIONS_DATA.map((cert, idx) => (
-                    <RevealItem key={`${cert.issuer}-${cert.title}`} index={idx} staggerMs={80}>
-                      <li className="group py-6 sm:py-7 px-3 -mx-3 rounded-xl flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 transition-colors duration-200 hover:bg-[var(--bg-surface-soft)]">
+                    <li
+                      key={`${cert.issuer}-${cert.title}`}
+                      className="group py-6 sm:py-7 px-3 -mx-3 rounded-xl transition-colors duration-200 hover:bg-[var(--bg-surface-soft)]"
+                    >
+                      <RevealItem
+                        index={idx}
+                        staggerMs={80}
+                        className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                      >
                         <span className="font-display text-sm sm:text-base font-bold tracking-wide uppercase text-[var(--text-accent)] shrink-0">
                           {cert.issuer}
                         </span>
                         <h3 className="font-display text-lg sm:text-xl font-bold text-[var(--text-primary)] sm:text-right leading-snug">
                           {cert.title}
                         </h3>
-                      </li>
-                    </RevealItem>
+                      </RevealItem>
+                    </li>
                   ))}
                 </ul>
               </div>

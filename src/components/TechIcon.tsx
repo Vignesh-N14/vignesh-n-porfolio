@@ -1,14 +1,18 @@
 import React from 'react';
 import {
+  Bluetooth,
   Code2,
+  Cpu,
   Database,
   FileSpreadsheet,
   FileText,
   Layers,
+  MonitorSmartphone,
   Palette,
   Presentation,
   Server,
   Terminal,
+  Wifi,
 } from 'lucide-react';
 
 interface TechIconProps {
@@ -162,6 +166,16 @@ export const TechIcon: React.FC<TechIconProps> = ({ iconKey, className = 'w-5 h-
       return <Presentation className={`${className} text-[#F36B3B]`} aria-hidden="true" />;
     case 'canva':
       return <Palette className={`${className} text-[var(--text-primary)]`} aria-hidden="true" />;
+    case 'java':
+      return <Code2 className={`${className} text-[#F36B3B]`} aria-hidden="true" />;
+    case 'android':
+      return <MonitorSmartphone className={`${className} text-[var(--text-primary)]`} aria-hidden="true" />;
+    case 'wifi':
+      return <Wifi className={`${className} text-[#F36B3B]`} aria-hidden="true" />;
+    case 'bluetooth':
+      return <Bluetooth className={`${className} text-[var(--text-primary)]`} aria-hidden="true" />;
+    case 'sockets':
+      return <Cpu className={`${className} text-[var(--svg-muted)]`} aria-hidden="true" />;
     default:
       return <Code2 className={`${className} text-[var(--text-primary)]`} aria-hidden="true" />;
   }

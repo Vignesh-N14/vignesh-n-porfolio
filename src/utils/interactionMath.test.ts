@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   calculateCardTilt,
   calculateMagneticOffset,
+  getObserverPoolKey,
   lerp,
   shouldEnablePointerEffects,
 } from './interactionMath';
@@ -60,3 +61,16 @@ test('shouldEnablePointerEffects disables effects on reduced motion or touch/coa
     false
   );
 });
+
+test('getObserverPoolKey produces deterministic normalized keys for shared IntersectionObservers', () => {
+  assert.equal(getObserverPoolKey(0.08, '0px 0px -36px 0px'), '0.08|0px 0px -36px 0px');
+  assert.equal(
+    getObserverPoolKey(0.06, '  0px 0px -24px 0px  '),
+    getObserverPoolKey(0.06, '0px 0px -24px 0px')
+  );
+  assert.notEqual(
+    getObserverPoolKey(0.08, '0px 0px -36px 0px'),
+    getObserverPoolKey(0.06, '0px 0px -24px 0px')
+  );
+});
+

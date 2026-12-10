@@ -31,7 +31,7 @@ export const SkillsSection: React.FC = () => {
                 Technical Skills
               </h2>
               <p className="mt-4 text-base sm:text-lg text-[var(--text-secondary)] leading-[1.7]">
-                Web foundations, programming languages, frontend and backend development, database, and everyday tools.
+                Technologies and tools I use to build responsive, functional, and maintainable web applications.
               </p>
             </div>
           </div>
@@ -40,7 +40,8 @@ export const SkillsSection: React.FC = () => {
           <div
             role="group"
             aria-label="Filter skills by category"
-            className="mt-9 inline-flex w-fit max-w-full flex-wrap items-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface-strong)] p-1.5"
+            data-testid="skills-filter-bar"
+            className="mt-9 inline-flex w-fit max-w-full flex-nowrap items-center gap-1 xl:gap-1.5 overflow-x-auto overscroll-x-contain rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface-strong)] p-1.5"
           >
             {filterTabs.map((tab) => {
               const isActive = selectedCategory === tab.id;
@@ -49,8 +50,15 @@ export const SkillsSection: React.FC = () => {
                   key={tab.id}
                   type="button"
                   aria-pressed={isActive}
-                  onClick={() => setSelectedCategory(tab.id)}
-                  className={`rounded-xl px-4 py-2.5 text-sm sm:text-[15px] font-semibold transition-all duration-200 active:scale-[0.97] whitespace-nowrap shrink-0 min-h-[42px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)] ${
+                  onClick={(e) => {
+                    setSelectedCategory(tab.id);
+                    e.currentTarget.scrollIntoView({
+                      behavior: 'auto',
+                      inline: 'nearest',
+                      block: 'nearest',
+                    });
+                  }}
+                  className={`rounded-xl px-3 py-2 lg:px-2 xl:px-3.5 text-sm lg:text-[12.5px] xl:text-sm font-semibold transition-all duration-200 active:scale-[0.97] whitespace-nowrap shrink-0 min-h-[42px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)] ${
                     isActive
                       ? 'bg-[#F36B3B] text-[#22211F] shadow-sm'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]'

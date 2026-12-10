@@ -142,6 +142,10 @@ export const ProfilePhotoLightbox: React.FC<ProfilePhotoLightboxProps> = ({
           <img
             src={imageSrc}
             alt={imageAlt}
+            width={1262}
+            height={1280}
+            loading="eager"
+            decoding="async"
             draggable={false}
             data-testid="profile-photo-lightbox-image"
             className="block w-auto h-auto max-h-[calc(100dvh-9.5rem)] max-w-[calc(100vw-4rem)] sm:max-h-[min(78vh,760px)] sm:max-w-[min(86vw,760px)] object-contain select-none"

@@ -92,3 +92,12 @@ export function shouldEnablePointerEffects(options: {
 }): boolean {
   return !options.prefersReducedMotion && options.hasFinePointer && options.canHover;
 }
+
+/**
+ * Generates a deterministic cache key for pooling IntersectionObservers
+ * that share identical threshold and rootMargin configuration.
+ */
+export function getObserverPoolKey(threshold: number, rootMargin: string): string {
+  return `${threshold}|${rootMargin.trim()}`;
+}
+

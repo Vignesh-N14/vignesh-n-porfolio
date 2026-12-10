@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { observeElementOnce } from '../utils/observerPool';
+import { usePrefersReducedMotion } from '../utils/usePointerEffects';
 
 interface RevealSectionProps {
   children: React.ReactNode;
@@ -6,9 +8,19 @@ interface RevealSectionProps {
   delay?: number;
 }
 
+const SECTION_OBSERVER_OPTIONS = {
+  threshold: 0.01,
+  rootMargin: '0px 0px -36px 0px',
+};
+
+const ITEM_OBSERVER_OPTIONS = {
+  threshold: 0.06,
+  rootMargin: '0px 0px -24px 0px',
+};
+
 /**
- * Animates a section into view once using IntersectionObserver (fade + subtle upward slide).
- * Immediately visible when prefers-reduced-motion is enabled.
+ * Animates a section into view once using a pooled IntersectionObserver
+ * (fade + subtle upward slide). Immediately visible when prefers-reduced-motion is enabled.
  */
 export const RevealSection: React.FC<RevealSectionProps> = ({
   children,
@@ -16,46 +28,31 @@ export const RevealSection: React.FC<RevealSectionProps> = ({
   delay = 0,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+  const [hasIntersected, setHasIntersected] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
+
+  const isVisible = reducedMotion || hasIntersected;
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
-      setIsVisible(true);
-      return;
-    }
-
+    if (isVisible) return;
     const node = ref.current;
     if (!node) {
-      setIsVisible(true);
+      setHasIntersected(true);
       return;
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setIsVisible(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+    return observeElementOnce(node, SECTION_OBSERVER_OPTIONS, () => {
+      setHasIntersected(true);
+    });
+  }, [isVisible]);
 
   return (
     <div
       ref={ref}
       data-revealed={isVisible ? 'true' : 'false'}
-      style={{ transitionDelay: `${Math.round(delay * 1000)}ms` }}
+      style={{ transitionDelay: reducedMotion ? '0ms' : `${Math.round(delay * 1000)}ms` }}
       className={`transition-[opacity,transform] duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
       } ${className}`}
@@ -82,43 +79,25 @@ export const RevealItem: React.FC<RevealItemProps> = ({
   className = '',
 }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+  const [hasIntersected, setHasIntersected] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
+
+  const isVisible = reducedMotion || hasIntersected;
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    setReducedMotion(prefersReduced);
-
-    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
-      setIsVisible(true);
-      return;
-    }
-
+    if (isVisible) return;
     const node = ref.current;
     if (!node) {
-      setIsVisible(true);
+      setHasIntersected(true);
       return;
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setIsVisible(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      { threshold: 0.06, rootMargin: '0px 0px -24px 0px' }
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+    return observeElementOnce(node, ITEM_OBSERVER_OPTIONS, () => {
+      setHasIntersected(true);
+    });
+  }, [isVisible]);
 
   const delayMs = reducedMotion ? 0 : Math.min(index * staggerMs, 360);
 

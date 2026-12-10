@@ -34,9 +34,17 @@
   --border-strong: rgba(34, 33, 31, 0.28);
   --paper-wash-1: rgba(221, 214, 201, 0.55);
   --paper-wash-2: rgba(221, 214, 201, 0.4);
-  --ambient-wash-1: rgba(221, 214, 201, 0.38);
-  --ambient-wash-2: rgba(221, 214, 201, 0.45);
-  --ambient-border: rgba(34, 33, 31, 0.06);
+  --ambient-wash-1: rgba(221, 214, 201, 0.42);
+  --ambient-wash-2: rgba(221, 214, 201, 0.48);
+  --ambient-sand-shift: rgba(229, 221, 206, 0.52);
+  --ambient-orange-glow: rgba(243, 107, 59, 0.048);
+  --ambient-orange-soft: rgba(243, 107, 59, 0.026);
+  --ambient-border: rgba(34, 33, 31, 0.22);
+  --ambient-accent-border: rgba(243, 107, 59, 0.28);
+  --hero-orbit-opacity: 0.28;
+  --hero-ring-opacity: 0.24;
+  --hero-curve-opacity: 0.28;
+  --hero-line-opacity: 0.24;
   --sheen-highlight: rgba(255, 255, 255, 0.36);
   --shadow-header: 0 6px 24px -18px rgba(34, 33, 31, 0.22);
   --shadow-card: 0 24px 56px -32px rgba(34, 33, 31, 0.28);
@@ -70,9 +78,17 @@ html[data-theme='dark'] {
   --border-strong: rgba(244, 240, 232, 0.32);
   --paper-wash-1: rgba(58, 50, 42, 0.34);
   --paper-wash-2: rgba(52, 46, 40, 0.28);
-  --ambient-wash-1: rgba(62, 52, 44, 0.26);
-  --ambient-wash-2: rgba(54, 47, 40, 0.24);
-  --ambient-border: rgba(244, 240, 232, 0.06);
+  --ambient-wash-1: rgba(58, 49, 42, 0.2);
+  --ambient-wash-2: rgba(52, 45, 39, 0.18);
+  --ambient-sand-shift: rgba(44, 39, 34, 0.24);
+  --ambient-orange-glow: rgba(243, 107, 59, 0.026);
+  --ambient-orange-soft: rgba(243, 107, 59, 0.014);
+  --ambient-border: rgba(244, 240, 232, 0.19);
+  --ambient-accent-border: rgba(243, 107, 59, 0.27);
+  --hero-orbit-opacity: 0.26;
+  --hero-ring-opacity: 0.22;
+  --hero-curve-opacity: 0.24;
+  --hero-line-opacity: 0.21;
   --sheen-highlight: rgba(244, 240, 232, 0.08);
   --shadow-header: 0 8px 26px -16px rgba(0, 0, 0, 0.65);
   --shadow-card: 0 24px 56px -28px rgba(0, 0, 0, 0.65);
@@ -184,12 +200,45 @@ html[data-theme='dark'] {
 }
 
 /* Subtle, lightweight drifting background layers (no blur filters) */
+@keyframes ambientCanvasShift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(2.5%, -1.8%, 0) scale(1.03);
+  }
+  66% {
+    transform: translate3d(-2%, 2.2%, 0) scale(1.015);
+  }
+}
+
 @keyframes ambientWashDrift {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(-24px, 18px, 0) scale(1.04);
+    transform: translate3d(-28px, 22px, 0) scale(1.05);
+  }
+}
+
+@keyframes ambientWashCounterDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(26px, -20px, 0) scale(1.04);
+  }
+}
+
+@keyframes ambientOrangeGlowDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(-7vw, 6vh, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(5vw, 14vh, 0) scale(0.96);
   }
 }
 
@@ -198,16 +247,74 @@ html[data-theme='dark'] {
     transform: translate3d(0, 0, 0) rotate(0deg);
   }
   50% {
-    transform: translate3d(14px, -16px, 0) rotate(4deg);
+    transform: translate3d(16px, -18px, 0) rotate(4.5deg);
   }
 }
 
+@keyframes ambientGeoFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-14px, 16px, 0) rotate(-3.5deg);
+  }
+}
+
+.ambient-canvas-layer {
+  background-image:
+    radial-gradient(60% 52% at 22% 18%, var(--ambient-sand-shift) 0%, transparent 74%),
+    radial-gradient(54% 50% at 78% 72%, var(--ambient-wash-1) 0%, transparent 76%);
+}
+
+.ambient-wash-top {
+  background: radial-gradient(
+    circle,
+    var(--ambient-orange-soft) 0%,
+    var(--ambient-wash-1) 36%,
+    transparent 74%
+  );
+}
+
+.ambient-wash-bottom {
+  background: radial-gradient(
+    circle,
+    var(--ambient-wash-2) 0%,
+    var(--ambient-orange-soft) 40%,
+    transparent 74%
+  );
+}
+
+.ambient-glow-warm {
+  background: radial-gradient(
+    circle,
+    var(--ambient-orange-glow) 0%,
+    var(--ambient-orange-soft) 32%,
+    transparent 70%
+  );
+}
+
+.animate-ambient-canvas {
+  animation: ambientCanvasShift 36s ease-in-out infinite;
+}
+
 .animate-ambient-drift {
-  animation: ambientWashDrift 22s ease-in-out infinite;
+  animation: ambientWashDrift 28s ease-in-out infinite;
+}
+
+.animate-ambient-drift-alt {
+  animation: ambientWashCounterDrift 34s ease-in-out infinite;
+}
+
+.animate-ambient-glow {
+  animation: ambientOrangeGlowDrift 40s ease-in-out infinite;
 }
 
 .animate-geo-drift {
-  animation: ambientGeoDrift 18s ease-in-out infinite;
+  animation: ambientGeoDrift 24s ease-in-out infinite;
+}
+
+.animate-geo-float {
+  animation: ambientGeoFloat 30s ease-in-out infinite;
 }
 
 /* Smooth transition when switching skill categories */
@@ -271,14 +378,82 @@ html[data-theme='dark'] {
   box-shadow: 0 8px 18px -14px rgba(0, 0, 0, 0.35);
 }
 
+/* PulseHeart micro-interaction keyframes */
+@keyframes pulseHeartPillBeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.97);
+  }
+  74% {
+    transform: scale(1.015);
+  }
+}
+
+@keyframes pulseHeartGlyphPop {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(0.3);
+  }
+  44% {
+    transform: scale(0.34);
+  }
+  74% {
+    transform: scale(1.26);
+  }
+  88% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pulseHeartRingBurst {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.75;
+  }
+  40% {
+    transform: scale(0.62);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-heart-pill {
+  animation: pulseHeartPillBeat var(--pulse-duration, 560ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-pulse-heart-glyph {
+  animation: pulseHeartGlyphPop var(--pulse-duration, 560ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-pulse-heart-ring {
+  animation: pulseHeartRingBurst var(--pulse-duration, 560ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-float,
   .animate-hero-orbit,
+  .animate-ambient-canvas,
   .animate-ambient-drift,
+  .animate-ambient-drift-alt,
+  .animate-ambient-glow,
   .animate-geo-drift,
+  .animate-geo-float,
   .animate-skill-switch,
   .animate-modal-backdrop,
-  .animate-modal-panel {
+  .animate-modal-panel,
+  .animate-pulse-heart-pill,
+  .animate-pulse-heart-glyph,
+  .animate-pulse-heart-ring {
     animation: none;
   }
 

@@ -1,20 +1,36 @@
-import React, { useRef, useState } from 'react';
+import React, { Suspense, useCallback, useRef, useState } from 'react';
 import { ArrowRight, MapPin } from 'lucide-react';
 import { PERSONAL_INFO } from '../utils/portfolioData';
 import { InteractiveButton } from './InteractiveButton';
-import { ProfilePhotoLightbox } from './ProfilePhotoLightbox';
+import {
+  ProjectModalErrorBoundary,
+  ProjectModalLoadingFallback,
+} from './ProjectModalBoundary';
 import { TiltCard } from './TiltCard';
 
-const PROFILE_PHOTO_SRC = '/assets/aistudio/passport_photo_dd8337b5.jpeg';
+const BASE_URL = import.meta.env.BASE_URL;
+const HERO_PHOTO_WEBP_SRC = `${BASE_URL}assets/aistudio/passport_photo_thumb.webp`;
+const PROFILE_PHOTO_SRC = `${BASE_URL}assets/aistudio/passport_photo_dd8337b5.jpeg`;
+
+const LazyProfilePhotoLightbox = React.lazy(() =>
+  import('./ProfilePhotoLightbox').then((mod) => ({
+    default: mod.ProfilePhotoLightbox,
+  }))
+);
 
 export const HeroSection: React.FC = () => {
   const [isPhotoLightboxOpen, setIsPhotoLightboxOpen] = useState(false);
   const photoTriggerRef = useRef<HTMLButtonElement>(null);
 
+  const handleClosePhotoLightbox = useCallback(() => {
+    setIsPhotoLightboxOpen(false);
+  }, []);
+
   return (
     <section
       id="home"
-      className="relative overflow-hidden pt-14 pb-20 sm:pt-20 sm:pb-28 lg:pt-24 lg:pb-32"
+      tabIndex={-1}
+      className="relative overflow-hidden pt-14 pb-20 sm:pt-20 sm:pb-28 lg:pt-24 lg:pb-32 focus:outline-none"
     >
       <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
@@ -84,7 +100,7 @@ export const HeroSection: React.FC = () => {
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 400 440"
-                  className="pointer-events-none absolute inset-0 h-full w-full opacity-75"
+                  className="pointer-events-none absolute inset-0 h-full w-full"
                   fill="none"
                 >
                   <circle
@@ -92,20 +108,41 @@ export const HeroSection: React.FC = () => {
                     cy="110"
                     r="94"
                     stroke="var(--text-primary)"
-                    strokeOpacity="0.18"
-                    strokeWidth="1.2"
+                    strokeOpacity="var(--hero-orbit-opacity)"
+                    strokeWidth="1.25"
                     strokeDasharray="6 8"
                     className="animate-hero-orbit"
                   />
-                  <circle cx="290" cy="110" r="76" stroke="var(--text-primary)" strokeOpacity="0.12" strokeWidth="1" />
+                  <circle
+                    cx="290"
+                    cy="110"
+                    r="76"
+                    stroke="var(--text-primary)"
+                    strokeOpacity="var(--hero-ring-opacity)"
+                    strokeWidth="1.15"
+                  />
                   <path
                     d="M40 310 C 120 210, 260 290, 360 170"
                     stroke="var(--text-primary)"
-                    strokeOpacity="0.22"
+                    strokeOpacity="var(--hero-curve-opacity)"
                     strokeWidth="1.25"
                   />
-                  <line x1="36" y1="64" x2="148" y2="64" stroke="var(--text-primary)" strokeOpacity="0.2" />
-                  <line x1="36" y1="360" x2="364" y2="360" stroke="var(--text-primary)" strokeOpacity="0.16" />
+                  <line
+                    x1="36"
+                    y1="64"
+                    x2="148"
+                    y2="64"
+                    stroke="var(--text-primary)"
+                    strokeOpacity="var(--hero-line-opacity)"
+                  />
+                  <line
+                    x1="36"
+                    y1="360"
+                    x2="364"
+                    y2="360"
+                    stroke="var(--text-primary)"
+                    strokeOpacity="var(--hero-line-opacity)"
+                  />
                 </svg>
 
                 {/* Concentric Circular Profile Photo (clickable trigger for full-image lightbox) */}
@@ -119,41 +156,48 @@ export const HeroSection: React.FC = () => {
                   data-testid="hero-photo-trigger"
                   className="group/photo cursor-pointer absolute left-[72%] top-[25%] z-20 w-[26.5%] aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full overflow-hidden border border-[var(--border-medium)] bg-[var(--bg-canvas)] ring-2 ring-[var(--bg-canvas)]/80 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.38)] transition-[scale,border-color,box-shadow] duration-200 ease-out hover:scale-[1.04] hover:border-[#F36B3B] hover:shadow-[0_14px_28px_-12px_rgba(243,107,59,0.42)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F36B3B] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface-strong)] motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
                 >
-                  <img
-                    src={PROFILE_PHOTO_SRC}
-                    alt="Vignesh N profile portrait"
-                    className="h-full w-full rounded-full object-cover object-top scale-[1.24] origin-[50%_26%] transition-transform duration-200 ease-out group-hover/photo:scale-[1.28] motion-reduce:transition-none motion-reduce:group-hover/photo:scale-[1.24]"
-                  />
+                  <picture className="block h-full w-full">
+                    <source srcSet={HERO_PHOTO_WEBP_SRC} type="image/webp" />
+                    <img
+                      src={PROFILE_PHOTO_SRC}
+                      alt="Vignesh N profile portrait"
+                      width={512}
+                      height={519}
+                      loading="eager"
+                      decoding="async"
+                      fetchPriority="high"
+                      className="h-full w-full rounded-full object-cover object-top scale-[1.24] origin-[50%_26%] transition-transform duration-200 ease-out group-hover/photo:scale-[1.28] motion-reduce:transition-none motion-reduce:group-hover/photo:scale-[1.24]"
+                    />
+                  </picture>
                 </button>
 
                 {/* Top Editorial Folio Index */}
                 <div className="relative z-10 flex items-center justify-between text-xs font-mono tracking-wider text-[var(--text-secondary)]">
                   <span>PORTFOLIO</span>
-                  <span>INTRO</span>
                 </div>
 
                 {/* Center Layered Minimal Typographic Planes */}
                 <div className="relative z-10 my-auto pt-24 pb-1 sm:pt-[5.75rem] sm:pb-1">
                   <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-6 sm:p-7 shadow-[0_18px_38px_-24px_rgba(0,0,0,0.35)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1">
                     <p className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--text-secondary)]">
-                      Discipline
+                      Development Focus
                     </p>
                     <p className="mt-2 font-display text-2xl sm:text-[1.65rem] font-bold tracking-tight text-[var(--text-primary)] leading-snug">
-                      Full-Stack Web Craft
+                      Full-Stack Web Development
                     </p>
                     <div className="mt-4 flex flex-wrap items-center gap-2 text-sm font-medium text-[var(--text-secondary)]">
-                      <span>Frontend Interfaces</span>
+                      <span>React Frontend</span>
                       <span aria-hidden="true" className="text-[#F36B3B]">
                         ·
                       </span>
-                      <span>Backend APIs</span>
+                      <span>Django REST APIs</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Bottom Editorial Baseline */}
                 <div className="relative z-10 flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 text-xs sm:text-sm font-medium text-[var(--text-primary)]">
-                  <span>B.E. Computer Science &amp; Engineering</span>
+                  <span>B.E. in Computer Science &amp; Engineering</span>
                   <span className="h-2.5 w-2.5 rounded-full bg-[#F36B3B]" aria-hidden="true" />
                 </div>
               </div>
@@ -162,13 +206,38 @@ export const HeroSection: React.FC = () => {
         </div>
       </div>
 
-      <ProfilePhotoLightbox
-        isOpen={isPhotoLightboxOpen}
-        onClose={() => setIsPhotoLightboxOpen(false)}
-        imageSrc={PROFILE_PHOTO_SRC}
-        imageAlt="Vignesh N — full original profile photograph"
-        returnFocusRef={photoTriggerRef}
-      />
+      {isPhotoLightboxOpen && (
+        <ProjectModalErrorBoundary
+          resetKey="profile-photo-lightbox"
+          onClose={handleClosePhotoLightbox}
+          returnFocusRef={photoTriggerRef}
+          testIdPrefix="profile-photo-lightbox"
+          errorTitle="Unable to load photo viewer"
+          errorDescription="The full profile photo viewer could not be loaded. Check your connection, close this dialog, or reload the page."
+        >
+          <Suspense
+            fallback={
+              <ProjectModalLoadingFallback
+                onClose={handleClosePhotoLightbox}
+                returnFocusRef={photoTriggerRef}
+                testIdPrefix="profile-photo-lightbox"
+                ariaLabel="Loading full profile photo"
+                title="Loading photo viewer"
+                description="Preparing full-resolution portrait…"
+                cancelLabel="Cancel loading profile photo"
+              />
+            }
+          >
+            <LazyProfilePhotoLightbox
+              isOpen={isPhotoLightboxOpen}
+              onClose={handleClosePhotoLightbox}
+              imageSrc={PROFILE_PHOTO_SRC}
+              imageAlt="Vignesh N — full original profile photograph"
+              returnFocusRef={photoTriggerRef}
+            />
+          </Suspense>
+        </ProjectModalErrorBoundary>
+      )}
     </section>
   );
 };
