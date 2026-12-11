@@ -1,5 +1,6 @@
+
 import React, { Suspense, useCallback, useRef, useState } from 'react';
-import { ArrowRight, MapPin } from 'lucide-react';
+import { ArrowRight, Download, MapPin } from 'lucide-react';
 import { PERSONAL_INFO } from '../utils/portfolioData';
 import { InteractiveButton } from './InteractiveButton';
 import {
@@ -11,6 +12,7 @@ import { TiltCard } from './TiltCard';
 const BASE_URL = import.meta.env.BASE_URL;
 const HERO_PHOTO_WEBP_SRC = `${BASE_URL}assets/aistudio/passport_photo_thumb.webp`;
 const PROFILE_PHOTO_SRC = `${BASE_URL}assets/aistudio/passport_photo_dd8337b5.jpeg`;
+const RESUME_PDF_HREF = `${BASE_URL}Vignesh_N_Resume.pdf`;
 
 const LazyProfilePhotoLightbox = React.lazy(() =>
   import('./ProfilePhotoLightbox').then((mod) => ({
@@ -60,12 +62,13 @@ export const HeroSection: React.FC = () => {
               <span>{PERSONAL_INFO.location}</span>
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center gap-4">
+            {/* Hero Action Buttons */}
+            <div className="mt-10 flex flex-wrap items-center gap-3.5 sm:gap-4">
               <InteractiveButton
                 href="#projects"
                 variant="primary"
                 magneticStrength={6}
-                className="group gap-2.5 rounded-full px-8 py-4 text-base whitespace-nowrap shrink-0 min-h-[54px]"
+                className="group gap-2.5 rounded-full px-8 py-4 text-sm whitespace-nowrap shrink-0 min-h-[54px]"
               >
                 <span>Explore My Work</span>
                 <ArrowRight
@@ -81,6 +84,22 @@ export const HeroSection: React.FC = () => {
                 className="gap-2.5 rounded-full px-8 py-4 text-base whitespace-nowrap shrink-0 min-h-[54px]"
               >
                 <span>Get In Touch</span>
+              </InteractiveButton>
+
+              {/* Download Resume Button */}
+              <InteractiveButton
+                href={RESUME_PDF_HREF}
+                download="Vignesh_N_Resume.pdf"
+                variant="secondary"
+                magneticStrength={6}
+                data-testid="hero-download-resume"
+                className="group gap-2.5 rounded-full px-8 py-4 text-base whitespace-nowrap shrink-0 min-h-[54px]"
+              >
+                <Download
+                  className="w-4 h-4 text-[var(--text-primary)] shrink-0 transition-transform duration-200 group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+                  aria-hidden="true"
+                />
+                <span>Download Resume</span>
               </InteractiveButton>
             </div>
           </div>
