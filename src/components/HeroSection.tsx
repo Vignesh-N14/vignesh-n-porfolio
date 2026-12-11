@@ -81,7 +81,7 @@ export const HeroSection: React.FC = () => {
                 href="#contact"
                 variant="secondary"
                 magneticStrength={6}
-                className="gap-2.5 rounded-full px-8 py-4 text-base whitespace-nowrap shrink-0 min-h-[54px]"
+                className="gap-2.5 rounded-full px-8 py-4 text-sm whitespace-nowrap shrink-0 min-h-[54px]"
               >
                 <span>Get In Touch</span>
               </InteractiveButton>
@@ -93,7 +93,7 @@ export const HeroSection: React.FC = () => {
                 variant="secondary"
                 magneticStrength={6}
                 data-testid="hero-download-resume"
-                className="group gap-2.5 rounded-full px-8 py-4 text-base whitespace-nowrap shrink-0 min-h-[54px]"
+                className="group gap-2.5 rounded-full px-8 py-4 text-sm whitespace-nowrap shrink-0 min-h-[54px]"
               >
                 <Download
                   className="w-4 h-4 text-[var(--text-primary)] shrink-0 transition-transform duration-200 group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
